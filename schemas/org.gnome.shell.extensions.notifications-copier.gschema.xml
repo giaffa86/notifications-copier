@@ -11,6 +11,16 @@
       <description>Show a notification when a token is copied to the clipboard</description>
     </key>
 
+    <key name="auto-paste" type="b">
+      <default>false</default>
+      <description>Paste codes into a verified and still-focused editable field</description>
+    </key>
+
+    <key name="keyword-dictionaries" type="a(ssbb)">
+      <default>[]</default>
+      <description>Language tags, comma-separated words, enabled flags and removed flags</description>
+    </key>
+
     <key name="pin-min-digits" type="i">
       <default>4</default>
       <description>Minimum number of digits for a PIN or numeric code</description>
@@ -38,7 +48,17 @@
 
     <key name="last-copied-token" type="s">
       <default>""</default>
-      <description>Last copied token (used to prevent duplicate copies)</description>
+      <description>Legacy duplicate state, cleared when the extension starts</description>
+    </key>
+
+    <key name="forget-token-request" type="u">
+      <default>0</default>
+      <description>Request to clear the in-memory duplicate state</description>
+    </key>
+
+    <key name="test-notification-request" type="u">
+      <default>0</default>
+      <description>Request to send a sample notification after a short countdown</description>
     </key>
   </schema>
 </schemalist>

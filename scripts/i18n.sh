@@ -4,7 +4,7 @@ set -euo pipefail
 SOURCE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$SOURCE"
 DOMAIN=$(python3 -c 'import json; print(json.load(open("metadata.json"))["gettext-domain"])')
-LANGUAGES=(it es de fr)
+LANGUAGES=(it es de fr pt nl)
 mapfile -t SOURCES < <(sed -n '/\.js$/p' scripts/runtime-files.txt)
 
 extract() {
