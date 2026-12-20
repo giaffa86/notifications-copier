@@ -26,7 +26,8 @@ Local checklist for keeping this extension maintainable and acceptable for GNOME
 ## Runtime Behavior
 
 - Token extraction runs synchronously when MessageTray emits `notification-added`; keep it fast.
-- The `last-copied-token` setting prevents duplicate copies of the same token in sequence.
+- The extension suppresses repeats of the last copied token in memory for 90 seconds.
+- Automatic paste must verify the editable role and focus through bounded asynchronous calls on the local accessibility bus.
 - Custom regex extraction is deferred for the first release because user-provided regex would run synchronously in GNOME Shell.
 
 ## Packaging

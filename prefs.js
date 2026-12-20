@@ -1,239 +1,262 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import Adw from "gi://Adw";
 import Gio from "gi://Gio";
+import GLib from "gi://GLib";
 import Gtk from "gi://Gtk";
 
 import {ExtensionPreferences, gettext as _} from "resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js";
+import {
+    DICTIONARIES_KEY, LEGACY_KEYWORDS_KEY, PIN_RANGE, TOKEN_RANGE, addDictionary,
+    canAddDictionary, dictionaryValues, normalizeTag, readDictionaries, readRange,
+} from "./settings.js";
 
-function createSpinRow(settings, key, title, subtitle, min, max) {
-    const adjustment = new Gtk.Adjustment({
-        lower: min,
-        upper: max,
-        step_increment: 1,
-        page_increment: 2,
-    });
-
-    const row = new Adw.SpinRow({
-        title,
-        subtitle,
-        adjustment,
-        value: settings.get_int(key),
-    });
-
-    row.connect("notify::value", () => {
-        settings.set_int(key, row.value);
-    });
-    settings.connect(`changed::${key}`, () => {
-        row.value = settings.get_int(key);
-    });
-
-    const resetButton = new Gtk.Button({
+function resetButton(callback) {
+    const button = new Gtk.Button({
         icon_name: "edit-undo-symbolic",
         valign: Gtk.Align.CENTER,
         tooltip_text: _("Reset to default"),
     });
-    resetButton.connect("clicked", () => {
-        settings.reset(key);
-    });
-    settings.connect(`changed::${key}`, () => {
-        resetButton.sensitive = settings.get_user_value(key) !== null;
-    });
-    resetButton.sensitive = settings.get_user_value(key) !== null;
-    row.add_suffix(resetButton);
-
-    return row;
+    button.connect("clicked", callback);
+    return button;
 }
 
 function createSwitchRow(settings, key, title, subtitle) {
-    const row = new Adw.SwitchRow({
-        title,
-        subtitle,
-    });
-    settings.bind(key, row, "active", Gio.SettingsBindFlags.DEFAULT);
-
-    const resetButton = new Gtk.Button({
-        icon_name: "edit-undo-symbolic",
-        valign: Gtk.Align.CENTER,
-        tooltip_text: _("Reset to default"),
-    });
-    resetButton.connect("clicked", () => {
-        settings.reset(key);
-    });
-    settings.connect(`changed::${key}`, () => {
-        resetButton.sensitive = settings.get_user_value(key) !== null;
-    });
-    resetButton.sensitive = settings.get_user_value(key) !== null;
-    row.add_suffix(resetButton);
-
+    const row = new Adw.SwitchRow({title, subtitle});
+    settings.bind(key, row, "active", Gio.SettingsBindFlags.DEFAULT | Gio.SettingsBindFlags.NO_SENSITIVITY);
+    const reset = resetButton(() => settings.reset(key));
+    const sync = () => {
+        reset.sensitive = settings.get_user_value(key) !== null;
+    };
+    settings.connect(`changed::${key}`, sync);
+    sync();
+    row.add_suffix(reset);
     return row;
 }
 
-function createKeywordsRow(settings, key, title) {
-    const row = new Adw.EntryRow({
+function createRangeRows(group, settings, range, titles) {
+    const {minKey, maxKey, floor, ceiling} = range;
+    const rows = titles.map(title => new Adw.SpinRow({
         title,
-        show_apply_button: true,
-    });
+        adjustment: new Gtk.Adjustment({lower: floor, upper: ceiling, step_increment: 1, page_increment: 2}),
+    }));
+    const [min, max] = rows;
+    const keys = [minKey, maxKey];
+    let updating = false;
+    const defaults = keys.map(key => settings.get_default_value(key).deepUnpack());
+    const resets = keys.map((key, index) => resetButton(() => {
+        rows[index].value = index === 0 ? Math.min(defaults[index], max.value) : Math.max(defaults[index], min.value);
+    }));
 
-    let _updating = false;
-
-    const syncFromSettings = () => {
-        if (_updating)
+    const sync = () => {
+        if (updating)
             return;
-        _updating = true;
-        const keywords = settings.get_strv(key);
-        row.text = keywords.join(", ");
-        _updating = false;
+        updating = true;
+        const [lower, upper] = readRange(settings, range);
+        min.adjustment.upper = ceiling;
+        max.adjustment.lower = floor;
+        min.value = lower;
+        max.value = upper;
+        min.adjustment.upper = upper;
+        max.adjustment.lower = lower;
+        keys.forEach((key, index) => {
+            resets[index].sensitive = settings.get_user_value(key) !== null &&
+                rows[index].value !== (index === 0 ? Math.min(defaults[index], upper) : Math.max(defaults[index], lower));
+        });
+        updating = false;
     };
 
-    syncFromSettings();
-    row.connect("notify::text", () => {
-        if (_updating)
-            return;
-        _updating = true;
-        const parts = row.text
-            .split(",")
-            .map(s => s.trim())
-            .filter(s => s.length > 0);
-        settings.set_strv(key, parts);
-        _updating = false;
+    rows.forEach((row, index) => {
+        row.add_suffix(resets[index]);
+        row.connect("notify::value", () => {
+            if (updating)
+                return;
+            updating = true;
+            keys.forEach((key, i) => {
+                const value = Math.round(rows[i].value);
+                if (value === defaults[i])
+                    settings.reset(key);
+                else
+                    settings.set_int(key, value);
+            });
+            settings.apply();
+            updating = false;
+            sync();
+        });
+        settings.connect(`changed::${keys[index]}`, sync);
+        group.add(row);
     });
-    settings.connect(`changed::${key}`, syncFromSettings);
-
-    const resetButton = new Gtk.Button({
-        icon_name: "edit-undo-symbolic",
-        valign: Gtk.Align.CENTER,
-        tooltip_text: _("Reset to default"),
-    });
-    resetButton.connect("clicked", () => {
-        settings.reset(key);
-    });
-    settings.connect(`changed::${key}`, () => {
-        resetButton.sensitive = settings.get_user_value(key) !== null;
-    });
-    resetButton.sensitive = settings.get_user_value(key) !== null;
-    row.add_suffix(resetButton);
-
-    return row;
+    sync();
 }
 
-function createClearLastCopiedTokenRow(settings) {
-    const row = new Adw.ActionRow({
-        title: _("Last copied token"),
-        subtitle: _("Clear the remembered token so the same code can be copied again"),
-    });
+function createDictionariesGroup(window, settings) {
+    const group = new Adw.PreferencesGroup({title: _("Keywords by language")});
+    const picker = new Adw.ComboRow({title: _("Dictionary")});
+    const empty = new Adw.ActionRow({title: _("No languages configured")});
+    const enabled = new Adw.SwitchRow({title: _("Enable dictionary")});
+    const words = new Adw.EntryRow({title: _("Words and phrases, separated by commas")});
+    const remove = new Gtk.Button({label: _("Remove"), valign: Gtk.Align.CENTER});
+    remove.add_css_class("destructive-action");
+    enabled.add_suffix(remove);
+    const addRow = new Adw.EntryRow({title: _("Language code, e.g. pl")});
+    const add = new Gtk.Button({label: _("Add"), valign: Gtk.Align.CENTER});
+    addRow.add_suffix(add);
+    const actions = new Adw.ActionRow({title: _("Dictionary changes")});
+    const revert = new Gtk.Button({label: _("Revert Changes"), valign: Gtk.Align.CENTER});
+    const save = new Gtk.Button({label: _("Save Dictionaries"), valign: Gtk.Align.CENTER});
+    save.add_css_class("suggested-action");
+    actions.add_suffix(revert);
+    actions.add_suffix(save);
+    [picker, empty, enabled, words, addRow, actions].forEach(row => group.add(row));
 
-    const clearButton = new Gtk.Button({
-        label: _("Clear"),
-        valign: Gtk.Align.CENTER,
-    });
-    clearButton.connect("clicked", () => {
-        settings.reset("last-copied-token");
-    });
-    settings.connect("changed::last-copied-token", () => {
-        clearButton.sensitive = settings.get_string("last-copied-token") !== "";
-    });
-    clearButton.sensitive = settings.get_string("last-copied-token") !== "";
-    row.add_suffix(clearButton);
+    const languageNames = new Intl.DisplayNames(undefined, {type: "language"});
+    const preferred = GLib.get_language_names()[0]?.split(/[_.@-]/)[0] ?? "en";
+    let entries;
+    let saved;
+    let visible;
+    let refreshing = false;
+    const current = () => visible[picker.selected];
+    const serialize = value => JSON.stringify(dictionaryValues(value));
 
+    function updateActions() {
+        add.sensitive = canAddDictionary(entries, normalizeTag(addRow.text));
+        save.sensitive = revert.sensitive = serialize(entries) !== saved;
+    }
+
+    function showSelected() {
+        refreshing = true;
+        const selected = current();
+        enabled.visible = words.visible = Boolean(selected);
+        enabled.active = selected?.enabled ?? false;
+        words.text = selected?.words ?? "";
+        refreshing = false;
+    }
+
+    function refresh(selectedTag) {
+        refreshing = true;
+        visible = entries.filter(entry => !entry.removed);
+        picker.visible = visible.length > 0;
+        empty.visible = !picker.visible;
+        const labels = visible.map(({tag}) => {
+            const name = tag === "und" ? _("Previous keywords") : languageNames.of(tag);
+            return `${name} (${tag})`;
+        });
+        picker.model = Gtk.StringList.new(labels);
+        if (visible.length) {
+            const index = visible.findIndex(entry => entry.tag === selectedTag);
+            picker.selected = index >= 0 ? index : Math.max(0, visible.findIndex(entry => entry.tag === "en"));
+        }
+        showSelected();
+        updateActions();
+    }
+
+    function reload(tag) {
+        entries = readDictionaries(settings);
+        saved = serialize(entries);
+        refresh(tag);
+    }
+
+    function addLanguage() {
+        const tag = normalizeTag(addRow.text);
+        if (!addDictionary(entries, tag))
+            return;
+        addRow.text = "";
+        refresh(tag);
+    }
+
+    picker.connect("notify::selected", () => {
+        if (!refreshing)
+            showSelected();
+    });
+    enabled.connect("notify::active", () => {
+        if (!refreshing && current()) {
+            current().enabled = enabled.active;
+            updateActions();
+        }
+    });
+    words.connect("notify::text", () => {
+        if (!refreshing && current()) {
+            current().words = words.text;
+            updateActions();
+        }
+    });
+    remove.connect("clicked", () => {
+        const selected = current();
+        if (selected) {
+            selected.removed = true;
+            refresh(preferred);
+        }
+    });
+    addRow.connect("notify::text", updateActions);
+    addRow.connect("entry-activated", addLanguage);
+    add.connect("clicked", addLanguage);
+    revert.connect("clicked", () => reload(current()?.tag ?? preferred));
+    save.connect("clicked", () => {
+        if (serialize(readDictionaries(settings)) !== saved) {
+            window.add_toast(new Adw.Toast({title: _("Dictionaries changed elsewhere. Revert to load the saved version.")}));
+            return;
+        }
+        settings.set_value(DICTIONARIES_KEY, new GLib.Variant("a(ssbb)", dictionaryValues(entries)));
+        reload(current()?.tag ?? preferred);
+    });
+    for (const key of [DICTIONARIES_KEY, LEGACY_KEYWORDS_KEY]) {
+        settings.connect(`changed::${key}`, () => {
+            if (serialize(entries) === saved)
+                reload(current()?.tag ?? preferred);
+        });
+    }
+    reload(preferred);
+    return group;
+}
+
+function request(settings, key) {
+    settings.set_uint(key, (settings.get_uint(key) + 1) >>> 0);
+}
+
+function createActionRow(title, subtitle, label, callback) {
+    const row = new Adw.ActionRow({title, subtitle});
+    const button = new Gtk.Button({label, valign: Gtk.Align.CENTER});
+    button.connect("clicked", callback);
+    row.add_suffix(button);
     return row;
 }
 
 export default class NotificationsCopierPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
-        window._settings = this.getSettings();
+        const settings = this.getSettings();
+        const rangeSettings = this.getSettings();
+        rangeSettings.delay();
         window.search_enabled = true;
 
-        const generalPage = new Adw.PreferencesPage({
-            title: _("General"),
-            icon_name: "dialog-information-symbolic",
-        });
-        window.add(generalPage);
-
-        const behaviourGroup = new Adw.PreferencesGroup({
+        const page = new Adw.PreferencesPage({title: _("General"), icon_name: "dialog-information-symbolic"});
+        window.add(page);
+        const behaviour = new Adw.PreferencesGroup({
             title: _("Behaviour"),
             description: _("Configure automatic token detection and copying"),
         });
-        generalPage.add(behaviourGroup);
+        page.add(behaviour);
+        behaviour.add(createSwitchRow(settings, "auto-copy", _("Auto-copy tokens"),
+            _("Automatically copy detected tokens and PINs to the clipboard")));
+        const autoPaste = createSwitchRow(settings, "auto-paste", _("Paste into the focused text field"),
+            _("Use automatic paste only when an editable field can be verified"));
+        settings.bind("auto-copy", autoPaste, "sensitive", Gio.SettingsBindFlags.GET);
+        behaviour.add(autoPaste);
+        behaviour.add(createSwitchRow(settings, "show-confirmation", _("Show confirmation"),
+            _("Show a notification when a token is copied to the clipboard")));
 
-        behaviourGroup.add(createSwitchRow(
-            window._settings,
-            "auto-copy",
-            _("Auto-copy tokens"),
-            _("Automatically copy detected tokens and PINs to the clipboard"),
-        ));
+        const lengths = new Adw.PreferencesGroup({title: _("Code lengths")});
+        page.add(lengths);
+        createRangeRows(lengths, rangeSettings, PIN_RANGE, [_("Minimum PIN digits"), _("Maximum PIN digits")]);
+        createRangeRows(lengths, rangeSettings, TOKEN_RANGE, [_("Minimum token length"), _("Maximum token length")]);
+        page.add(createDictionariesGroup(window, settings));
 
-        behaviourGroup.add(createSwitchRow(
-            window._settings,
-            "show-confirmation",
-            _("Show confirmation"),
-            _("Show a notification when a token is copied to the clipboard"),
-        ));
-
-        const patternsGroup = new Adw.PreferencesGroup({
-            title: _("Patterns"),
-            description: _("Keywords are comma-separated and matched case-insensitively against notification text."),
-        });
-        generalPage.add(patternsGroup);
-
-        patternsGroup.add(createKeywordsRow(
-            window._settings,
-            "token-keywords",
-            _("Token keywords"),
-        ));
-
-        const pinGroup = new Adw.PreferencesGroup({
-            title: _("PIN Range"),
-            description: _("Numeric code digit range for keyword-based detection."),
-        });
-        generalPage.add(pinGroup);
-
-        pinGroup.add(createSpinRow(
-            window._settings,
-            "pin-min-digits",
-            _("Minimum PIN digits"),
-            _("Minimum number of digits to consider a numeric sequence as a PIN"),
-            3,
-            6,
-        ));
-
-        pinGroup.add(createSpinRow(
-            window._settings,
-            "pin-max-digits",
-            _("Maximum PIN digits"),
-            _("Maximum number of digits to consider a numeric sequence as a PIN"),
-            4,
-            12,
-        ));
-
-        const fallbackGroup = new Adw.PreferencesGroup({
-            title: _("Alphanumeric Fallback"),
-            description: _("When no numeric PIN is found near a keyword, an alphanumeric token is searched instead."),
-        });
-        generalPage.add(fallbackGroup);
-
-        fallbackGroup.add(createSpinRow(
-            window._settings,
-            "token-min-length",
-            _("Minimum token length"),
-            _("Minimum character length for alphanumeric token fallback"),
-            4,
-            32,
-        ));
-
-        fallbackGroup.add(createSpinRow(
-            window._settings,
-            "token-max-length",
-            _("Maximum token length"),
-            _("Maximum character length for alphanumeric token fallback"),
-            6,
-            128,
-        ));
-
-        const stateGroup = new Adw.PreferencesGroup({
-            title: _("State"),
-            description: _("Troubleshooting helpers"),
-        });
-        generalPage.add(stateGroup);
-
-        stateGroup.add(createClearLastCopiedTokenRow(window._settings));
+        const state = new Adw.PreferencesGroup({title: _("Troubleshooting")});
+        page.add(state);
+        const test = createActionRow(_("Test notification"), _("After sending, focus a text field within five seconds."),
+            _("Send test notification"), () => request(settings, "test-notification-request"));
+        settings.bind("auto-copy", test, "sensitive", Gio.SettingsBindFlags.GET);
+        state.add(test);
+        state.add(createActionRow(_("Last copied token"), _("Clear the remembered token so the same code can be copied again"),
+            _("Clear"), () => request(settings, "forget-token-request")));
     }
 }

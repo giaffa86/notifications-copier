@@ -4,7 +4,7 @@
   <img src="assets/logo.svg" alt="Notifications Copier logo" width="160">
 </p>
 
-GNOME Shell extension that copies verification codes, OTPs, PINs, and short authentication tokens from notifications to the clipboard.
+GNOME Shell extension that copies verification codes, OTPs, PINs, and short authentication tokens from notifications to the clipboard. It can also paste a code into the active text field.
 
 Targets GNOME Shell 50.
 
@@ -13,9 +13,27 @@ Targets GNOME Shell 50.
 The extension watches GNOME Shell notifications through MessageTray. When a notification contains a configured keyword such as `code`, `token`, `otp`, or `pin`, it searches the notification text for:
 
 - a numeric code within the configured digit range, or
-- an alphanumeric token within the configured length range that contains at least one digit.
+- a token within the configured length range that contains both letters and digits.
 
-When a token is found, it is copied to the normal clipboard used by `Ctrl+C` / `Ctrl+V`.
+The detector gives priority to a code that follows a configured keyword. It skips a notification when several distinct codes are equally likely. The selected code goes to the clipboard used by `Ctrl+C` and `Ctrl+V`.
+
+## Settings and dictionaries
+
+Open the extension’s preferences and choose a dictionary under **Keywords by language**. The editor displays one dictionary at a time. English, Italian, Spanish, French, German, Portuguese and Dutch have built-in dictionaries. The interface follows the session language and falls back to English.
+
+Enter a tag such as `pl` to add a language. Separate keywords with commas. You can edit, enable or remove multiple dictionaries before choosing **Save Dictionaries**. **Revert Changes** restores the saved version. Re-adding a removed tag restores its words and enabled setting. A custom keyword list from an earlier release is available under **Previous keywords** with detection limited to that list until you enable other dictionaries.
+
+The minimum and maximum constrain each other for both PINs and tokens. Equal minimum and maximum values are allowed.
+
+## Automatic paste and testing
+
+Enable **Paste into the focused text field** in the extension’s preferences. The extension sends `Ctrl+V` when the same editable field is still focused and its application matches the active window. Password fields, unsupported applications and focus changes fall back to clipboard copy. Select a field after enabling the option so GNOME can observe its focus.
+
+Select **Send test notification**, then focus a text field within five seconds. The button sends a six-digit sample with the keyword `OTP` through GNOME’s notification system. The sample uses the same filters, clipboard and paste path as other notifications.
+
+## Start automatically at login
+
+Enable Notifications Copier in the GNOME **Extensions** app. GNOME Shell loads enabled extensions when you sign in. The equivalent command is `gnome-extensions enable notifications-copier@giaffa86`.
 
 ## Security And Privacy
 
@@ -32,8 +50,8 @@ There are still important security tradeoffs:
 
 - The extension must read notification titles and bodies to detect codes.
 - Any app that can read your clipboard may read a copied token.
-- The most recent copied token is stored locally in GSettings only to avoid repeated duplicate copies.
-- If confirmation notifications are enabled, the copied token may be shown on screen.
+- The last copied token is compared in memory for 90 seconds to avoid repeated copies.
+- Automatic paste uses local accessibility events and checks the field's role and focus. Confirmation notifications show the result without including the code.
 
 The default behavior is conservative: a keyword must be present before a numeric code or token is copied. This reduces accidental copies from notifications containing unrelated numbers.
 
@@ -56,13 +74,15 @@ The default behavior is conservative: a keyword must be present before a numeric
 ## Settings
 
 - `auto-copy`: master toggle.
-- `token-keywords`: case-insensitive keywords that indicate a token may be present.
+- `auto-paste`: paste into a verified editable field. Disabled by default.
+- `keyword-dictionaries`: case-insensitive keyword dictionaries.
 - `pin-min-digits` / `pin-max-digits`: numeric PIN digit range.
 - `token-min-length` / `token-max-length`: alphanumeric fallback range.
 - `show-confirmation`: show a GNOME notification after copying.
-- `last-copied-token`: internal state used to avoid duplicate copies.
 
 ## Development
+
+Run the detector, settings and simulated focus tests with `node --experimental-default-type=module --test "tests/*.test.mjs"`.
 
 Install and reload locally:
 
@@ -84,11 +104,19 @@ gdbus call --session \
 
 Build a validated local ZIP with `./scripts/package.sh`.
 
+To install the ZIP on a GNOME desktop, run:
+
+```sh
+gnome-extensions install dist/notifications-copier@giaffa86.shell-extension.zip
+gnome-extensions enable notifications-copier@giaffa86
+```
+
+For an update, add `--force` to the install command, then sign out and back in so GNOME Shell loads the new code.
+
 ## Languages and local packaging
 
-The interface supports English, Italian, Spanish, German and French, following
-the session language. English is the source language and fallback. Identifiers,
-user data, detection keywords and external command output are not translated.
+English is the source language and fallback. Identifiers, user data, detection
+keywords and external command output are kept as entered.
 
 The JavaScript runs directly in GNOME Shell. Building the translation catalogues
 requires gettext (`xgettext`, `msgmerge`, `msgcmp`, `msgfmt`) and Python 3; local
@@ -96,7 +124,7 @@ packaging also requires `zip` and `glib-compile-schemas`.
 
 ```sh
 ./scripts/i18n.sh update   # after changing translatable source strings
-./scripts/i18n.sh compile  # compile it/es/de/fr catalogues
+./scripts/i18n.sh compile  # compile it/es/de/fr/pt/nl catalogues
 ./scripts/i18n.sh check    # source coverage, completeness, format and compiled data
 ./scripts/package.sh      # validate and build dist/<uuid>.shell-extension.zip
 ```

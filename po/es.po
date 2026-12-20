@@ -3,144 +3,162 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Notifications Copier\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-11 00:00+0100\n"
+"POT-Creation-Date: 2026-12-19 23:33+0100\n"
 "PO-Revision-Date: 2026-11-11 00:00+0100\n"
 "Last-Translator: giaffa86 contributors\n"
+"Language-Team: Spanish\n"
+"Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Language-Team: Spanish\n"
-"Language: es\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: extension.js:117
+#: extension.js:101
+msgid "Code pasted into the focused field"
+msgstr "Código pegado en el campo activo"
+
+#: extension.js:101
 msgid "Token Copied"
 msgstr "Token copiado"
 
-#: prefs.js:32 prefs.js:56 prefs.js:104
+#: extension.js:111 prefs.js:255
+msgid "Test notification"
+msgstr "Notificación de prueba"
+
+#: prefs.js:18
 msgid "Reset to default"
 msgstr "Restablecer el valor predeterminado"
 
-#: prefs.js:120
-msgid "Last copied token"
-msgstr "Último token copiado"
+#: prefs.js:93
+msgid "Keywords by language"
+msgstr "Palabras clave por idioma"
 
-#: prefs.js:121
-msgid "Clear the remembered token so the same code can be copied again"
-msgstr "Borrar el token recordado para poder volver a copiar el mismo código"
+#: prefs.js:94
+msgid "Dictionary"
+msgstr "Diccionario"
 
-#: prefs.js:125
-msgid "Clear"
-msgstr "Borrar"
+#: prefs.js:95
+msgid "No languages configured"
+msgstr "No hay idiomas configurados"
 
-#: prefs.js:146
+#: prefs.js:96
+msgid "Enable dictionary"
+msgstr "Activar diccionario"
+
+#: prefs.js:97
+msgid "Words and phrases, separated by commas"
+msgstr "Palabras y frases separadas por comas"
+
+#: prefs.js:98
+msgid "Remove"
+msgstr "Quitar"
+
+#: prefs.js:101
+msgid "Language code, e.g. pl"
+msgstr "Código de idioma, p. ej. pl"
+
+#: prefs.js:102
+msgid "Add"
+msgstr "Añadir"
+
+#: prefs.js:104
+msgid "Dictionary changes"
+msgstr "Cambios en los diccionarios"
+
+#: prefs.js:105
+msgid "Revert Changes"
+msgstr "Descartar cambios"
+
+#: prefs.js:106
+msgid "Save Dictionaries"
+msgstr "Guardar diccionarios"
+
+#: prefs.js:141
+msgid "Previous keywords"
+msgstr "Palabras clave anteriores"
+
+#: prefs.js:196
+msgid "Dictionaries changed elsewhere. Revert to load the saved version."
+msgstr ""
+"Los diccionarios se modificaron en otro lugar. Descarta los cambios para "
+"cargar la versión guardada."
+
+#: prefs.js:231
 msgid "General"
 msgstr "General"
 
-#: prefs.js:152
+#: prefs.js:234
 msgid "Behaviour"
 msgstr "Comportamiento"
 
-#: prefs.js:153
+#: prefs.js:235
 msgid "Configure automatic token detection and copying"
 msgstr "Configurar la detección y copia automática de tokens"
 
-#: prefs.js:160
+#: prefs.js:238
 msgid "Auto-copy tokens"
 msgstr "Copiar tokens automáticamente"
 
-#: prefs.js:161
+#: prefs.js:239
 msgid "Automatically copy detected tokens and PINs to the clipboard"
 msgstr "Copiar automáticamente al portapapeles los tokens y PIN detectados"
 
-#: prefs.js:167
+#: prefs.js:240
+msgid "Paste into the focused text field"
+msgstr "Pegar en el campo de texto activo"
+
+#: prefs.js:241
+msgid "Use automatic paste only when an editable field can be verified"
+msgstr "Pega automáticamente solo cuando se puede verificar un campo editable"
+
+#: prefs.js:244
 msgid "Show confirmation"
 msgstr "Mostrar confirmación"
 
-#: prefs.js:168
+#: prefs.js:245
 msgid "Show a notification when a token is copied to the clipboard"
 msgstr "Mostrar una notificación al copiar un token al portapapeles"
 
-#: prefs.js:172
-msgid "Patterns"
-msgstr "Patrones"
+#: prefs.js:247
+msgid "Code lengths"
+msgstr "Longitud de los códigos"
 
-#: prefs.js:173
-msgid ""
-"Keywords are comma-separated and matched case-insensitively against "
-"notification text."
-msgstr ""
-"Las palabras clave se separan por comas y se buscan en el texto de las "
-"notificaciones sin distinguir mayúsculas y minúsculas."
-
-#: prefs.js:180
-msgid "Token keywords"
-msgstr "Palabras clave de los tokens"
-
-#: prefs.js:184
-msgid "PIN Range"
-msgstr "Intervalo de dígitos del PIN"
-
-#: prefs.js:185
-msgid "Numeric code digit range for keyword-based detection."
-msgstr ""
-"Intervalo del número de dígitos de los códigos numéricos para la detección "
-"por palabras clave."
-
-#: prefs.js:192
-msgid "Minimum PIN digits"
-msgstr "Mínimo de dígitos del PIN"
-
-#: prefs.js:193
-msgid "Minimum number of digits to consider a numeric sequence as a PIN"
-msgstr ""
-"Número mínimo de dígitos para considerar una secuencia numérica como PIN"
-
-#: prefs.js:201
+#: prefs.js:249
 msgid "Maximum PIN digits"
 msgstr "Máximo de dígitos del PIN"
 
-#: prefs.js:202
-msgid "Maximum number of digits to consider a numeric sequence as a PIN"
-msgstr ""
-"Número máximo de dígitos para considerar una secuencia numérica como PIN"
+#: prefs.js:249
+msgid "Minimum PIN digits"
+msgstr "Mínimo de dígitos del PIN"
 
-#: prefs.js:208
-msgid "Alphanumeric Fallback"
-msgstr "Búsqueda alternativa alfanumérica"
-
-#: prefs.js:209
-msgid ""
-"When no numeric PIN is found near a keyword, an alphanumeric token is "
-"searched instead."
-msgstr ""
-"Si no se encuentra un PIN numérico cerca de una palabra clave, se busca un "
-"token alfanumérico."
-
-#: prefs.js:216
-msgid "Minimum token length"
-msgstr "Longitud mínima del token"
-
-#: prefs.js:217
-msgid "Minimum character length for alphanumeric token fallback"
-msgstr ""
-"Número mínimo de caracteres para la búsqueda alternativa de tokens "
-"alfanuméricos"
-
-#: prefs.js:225
+#: prefs.js:250
 msgid "Maximum token length"
 msgstr "Longitud máxima del token"
 
-#: prefs.js:226
-msgid "Maximum character length for alphanumeric token fallback"
-msgstr ""
-"Número máximo de caracteres para la búsqueda alternativa de tokens "
-"alfanuméricos"
+#: prefs.js:250
+msgid "Minimum token length"
+msgstr "Longitud mínima del token"
 
-#: prefs.js:232
-msgid "State"
-msgstr "Estado"
+#: prefs.js:253
+msgid "Troubleshooting"
+msgstr "Solución de problemas"
 
-#: prefs.js:233
-msgid "Troubleshooting helpers"
-msgstr "Herramientas para resolver problemas"
+#: prefs.js:255
+msgid "After sending, focus a text field within five seconds."
+msgstr "Después del envío, enfoca un campo de texto en cinco segundos."
+
+#: prefs.js:256
+msgid "Send test notification"
+msgstr "Enviar notificación de prueba"
+
+#: prefs.js:259
+msgid "Clear the remembered token so the same code can be copied again"
+msgstr "Borrar el token recordado para poder volver a copiar el mismo código"
+
+#: prefs.js:259
+msgid "Last copied token"
+msgstr "Último token copiado"
+
+#: prefs.js:260
+msgid "Clear"
+msgstr "Borrar"

@@ -4,7 +4,7 @@
 
 GNOME Shell Extension (JavaScript, no build system). UUID: `notifications-copier@giaffa86`. Targets GNOME Shell 50.
 
-There is no build step, package manager, test runner, linting, or CI. The `.js` files are loaded directly by GNOME Shell at runtime.
+There is no application build step or package manager. The `.js` files are loaded directly by GNOME Shell. Run the standalone detector, settings and simulated focus tests with `node --experimental-default-type=module --test "tests/*.test.mjs"`.
 
 ## Install and reload for development
 
@@ -39,21 +39,20 @@ The sync script does this automatically as part of its flow.
 All settings are defined in the gschema XML. Key ones:
 
 - `auto-copy` (bool, default `true`): master toggle
-- `token-keywords` (string array): case-insensitive keywords used before numeric/alphanumeric extraction
+- `keyword-dictionaries` (array of tag/words/enabled/removed tuples): case-insensitive keyword dictionaries
+- `auto-paste` (bool, default `false`): use local accessibility information to verify the focused field before pasting
 - `pin-min-digits` / `pin-max-digits` (int): numeric PIN digit range
 - `token-min-length` / `token-max-length` (int): alphanumeric fallback length range
-- `last-copied-token` (string): internal state to avoid duplicate copies
+- `token-keywords` (string array): compatibility fallback for customized lists from earlier versions
 - `show-confirmation` (bool): shows a GNOME notification on copy
 
 ## Token extraction logic
 
 1. `Main.messageTray` source hooks intercept notifications via each source's `notification-added` signal
 2. If `auto-copy` is off, skip
-3. Scan notification text for `token-keywords` match, then extract:
-   - First numeric run within `[pin-min-digits, pin-max-digits]`, or
-   - First alphanumeric run within `[token-min-length, token-max-length]` that contains at least one digit
-4. Skip if token matches `last-copied-token`
-5. Copy to clipboard and optionally show confirmation notification
+3. Use the enabled dictionaries and prefer a unique code after a keyword. Otherwise accept only an unambiguous in-range code.
+4. Skip a repeat of the last copied token within 90 seconds.
+5. Copy to the clipboard. If enabled, paste only after asynchronously checking local accessibility state and GNOME focus.
 
 ## Deferred features
 
@@ -120,11 +119,11 @@ Expected current Shexli result:
 
 ## Localization and packaging
 
-- English is the source language; maintain complete `it`, `es`, `de`, `fr`
+- English is the source language; maintain complete `it`, `es`, `de`, `fr`, `pt`, `nl`
   catalogues in `po/` and `gettext-domain` in `metadata.json`.
 - Wrap owned UI strings with gettext. Translate format strings before inserting
   dynamic values; keep runtime identifiers, CLI values and user data unchanged.
-- After UI text changes: `./scripts/i18n.sh update`, edit all four catalogues,
+- After UI text changes: `./scripts/i18n.sh update`, edit all six catalogues,
   then `./scripts/i18n.sh compile` and `./scripts/i18n.sh check`.
 - Use `./scripts/package.sh` instead of the older manual ZIP commands above.
   `scripts/runtime-files.txt` includes compiled locale catalogues and LICENSE;

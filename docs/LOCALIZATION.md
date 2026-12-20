@@ -1,9 +1,9 @@
-# Localization verification — 2026-11-11
+# Localization verification
 
 The interface supports English (source and fallback), Italian (`it`), Spanish
-(`es`), German (`de`) and French (`fr`). GNOME chooses the language from the
-session; no separate preference is needed. This repository has 29 source
-messages and four complete translation catalogues, without fuzzy entries.
+(`es`), German (`de`), French (`fr`), Portuguese (`pt`) and Dutch (`nl`).
+GNOME chooses the interface language from the session. Enabled keyword
+dictionaries are configured separately in the extension’s preferences.
 
 ## Reproducible catalogue and package checks
 
@@ -20,7 +20,7 @@ the schema and checks ZIP members and bytes against the explicit runtime manifes
 Only compiled MO files are distributed, alongside the other runtime files.
 English uses the original source strings; it needs no redundant `en.po`.
 
-## Isolated GNOME Shell 50 matrix
+## Historical GNOME Shell 50 matrix — 2026-11-11
 
 All four giaffa86 extensions were staged from their runtime manifests into
 private XDG profiles and private D-Bus sessions. OpenLogi and container engine

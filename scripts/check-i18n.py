@@ -31,7 +31,8 @@ domain = json.loads(Path('metadata.json').read_text())['gettext-domain']
 expected = entries(sys.argv[1])
 assert entries(f'po/{domain}.pot').keys() == expected.keys(), 'stale POT template'
 placeholders = re.compile(r'%(?:[1-9][0-9]*\$)?[sd]')
-for language in ('it', 'es', 'de', 'fr'):
+languages = ('it', 'es', 'de', 'fr', 'pt', 'nl')
+for language in languages:
     source = entries(f'po/{language}.po')
     assert source.keys() == expected.keys(), f'{language}: missing or obsolete messages'
     assert not re.search(r'^#,.*\bfuzzy\b', Path(f'po/{language}.po').read_text(), re.M), language
@@ -40,4 +41,4 @@ for language in ('it', 'es', 'de', 'fr'):
         assert value, (language, key, 'untranslated')
         assert sorted(placeholders.findall(key)) == sorted(placeholders.findall(value)), (language, key, 'format')
         assert catalogue.gettext(key) == value, (language, key, 'stale compiled catalogue')
-print(f'{domain}: {len(expected)} messages complete in it, es, de, fr; compiled catalogues match')
+print(f'{domain}: {len(expected)} messages complete in {", ".join(languages)}; compiled catalogues match')
