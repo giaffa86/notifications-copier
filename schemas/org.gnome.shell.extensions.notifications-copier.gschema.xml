@@ -60,5 +60,10 @@
       <default>0</default>
       <description>Request to send a sample notification after a short countdown</description>
     </key>
+
+    <key name="test-dictionary-request" type="(uss)">
+      <default>(0, '', '')</default>
+      <description>Serial, dictionary language tag and keyword for a sample notification</description>
+    </key>
   </schema>
 </schemalist>

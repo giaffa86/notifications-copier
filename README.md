@@ -21,7 +21,7 @@ The detector gives priority to a code that follows a configured keyword. It skip
 
 Open the extension’s preferences and choose a dictionary under **Keywords by language**. The editor displays one dictionary at a time. English, Italian, Spanish, French, German, Portuguese and Dutch have built-in dictionaries. The interface follows the session language and falls back to English.
 
-Enter a tag such as `pl` to add a language. Separate keywords with commas. You can edit, enable or remove multiple dictionaries before choosing **Save Dictionaries**. **Revert Changes** restores the saved version. Re-adding a removed tag restores its words and enabled setting. A custom keyword list from an earlier release is available under **Previous keywords** with detection limited to that list until you enable other dictionaries.
+Enter a tag such as `pl` and select **Add** to save and select the new dictionary. Separate keywords with commas. Keyword edits, enable switches and removals are saved automatically. Re-adding a removed tag restores its words and enabled setting. A custom keyword list from an earlier release is available under **Previous keywords** with detection limited to that list until you enable other dictionaries.
 
 The minimum and maximum constrain each other for both PINs and tokens. Equal minimum and maximum values are allowed.
 
@@ -29,7 +29,7 @@ The minimum and maximum constrain each other for both PINs and tokens. Equal min
 
 Enable **Paste into the focused text field** in the extension’s preferences. The extension sends `Ctrl+V` when the same editable field is still focused and its application matches the active window. Password fields, unsupported applications and focus changes fall back to clipboard copy. Select a field after enabling the option so GNOME can observe its focus.
 
-Select **Send test notification**, then focus a text field within five seconds. The button sends a six-digit sample with the keyword `OTP` through GNOME’s notification system. The sample uses the same filters, clipboard and paste path as other notifications.
+Select an enabled dictionary in **Keywords by language**, then choose a **Test keyword** under **Troubleshooting**. The first keyword in the dictionary is selected by default. **Send test notification** sends a sample within the configured PIN digit range through GNOME’s notification system. If automatic paste is enabled, focus a text field before the countdown ends. The sample uses the same filters, clipboard and paste path as other notifications.
 
 ## Start automatically at login
 
@@ -51,7 +51,7 @@ There are still important security tradeoffs:
 - The extension must read notification titles and bodies to detect codes.
 - Any app that can read your clipboard may read a copied token.
 - The last copied token is compared in memory for 90 seconds to avoid repeated copies.
-- Automatic paste uses local accessibility events and checks the field's role and focus. Confirmation notifications show the result without including the code.
+- Automatic paste uses local accessibility events and checks the field's role and focus. When enabled, confirmation notifications display the copied code and say whether it was pasted.
 
 The default behavior is conservative: a keyword must be present before a numeric code or token is copied. This reduces accidental copies from notifications containing unrelated numbers.
 
@@ -78,7 +78,7 @@ The default behavior is conservative: a keyword must be present before a numeric
 - `keyword-dictionaries`: case-insensitive keyword dictionaries.
 - `pin-min-digits` / `pin-max-digits`: numeric PIN digit range.
 - `token-min-length` / `token-max-length`: alphanumeric fallback range.
-- `show-confirmation`: show a GNOME notification after copying.
+- `show-confirmation`: show the copied code in a GNOME notification.
 
 ## Development
 
