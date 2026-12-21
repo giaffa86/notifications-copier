@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: notifications-copier\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 23:33+0100\n"
+"POT-Creation-Date: 2026-12-21 09:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,150 +17,151 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: extension.js:101
+#: extension.js:119
 msgid "Code pasted into the focused field"
 msgstr ""
 
-#: extension.js:101
+#: extension.js:119
 msgid "Token Copied"
 msgstr ""
 
-#: extension.js:111 prefs.js:255
+#: extension.js:165 prefs.js:256
 msgid "Test notification"
 msgstr ""
 
-#: prefs.js:18
+#: prefs.js:19
 msgid "Reset to default"
 msgstr ""
 
-#: prefs.js:93
+#: prefs.js:94
 msgid "Keywords by language"
 msgstr ""
 
-#: prefs.js:94
+#: prefs.js:95
 msgid "Dictionary"
 msgstr ""
 
-#: prefs.js:95
+#: prefs.js:96
 msgid "No languages configured"
 msgstr ""
 
-#: prefs.js:96
+#: prefs.js:97
 msgid "Enable dictionary"
 msgstr ""
 
-#: prefs.js:97
+#: prefs.js:99
 msgid "Words and phrases, separated by commas"
 msgstr ""
 
-#: prefs.js:98
+#: prefs.js:130
 msgid "Remove"
 msgstr ""
 
-#: prefs.js:101
+#: prefs.js:133
 msgid "Language code, e.g. pl"
 msgstr ""
 
-#: prefs.js:102
+#: prefs.js:134
 msgid "Add"
 msgstr ""
 
-#: prefs.js:104
-msgid "Dictionary changes"
+#: prefs.js:136
+msgid "Add a language"
 msgstr ""
 
-#: prefs.js:105
-msgid "Revert Changes"
-msgstr ""
-
-#: prefs.js:106
-msgid "Save Dictionaries"
-msgstr ""
-
-#: prefs.js:141
+#: prefs.js:174
 msgid "Previous keywords"
 msgstr ""
 
-#: prefs.js:196
-msgid "Dictionaries changed elsewhere. Revert to load the saved version."
-msgstr ""
-
-#: prefs.js:231
-msgid "General"
-msgstr ""
-
-#: prefs.js:234
-msgid "Behaviour"
-msgstr ""
-
-#: prefs.js:235
-msgid "Configure automatic token detection and copying"
-msgstr ""
-
-#: prefs.js:238
-msgid "Auto-copy tokens"
-msgstr ""
-
-#: prefs.js:239
-msgid "Automatically copy detected tokens and PINs to the clipboard"
-msgstr ""
-
-#: prefs.js:240
-msgid "Paste into the focused text field"
-msgstr ""
-
-#: prefs.js:241
-msgid "Use automatic paste only when an editable field can be verified"
-msgstr ""
-
-#: prefs.js:244
-msgid "Show confirmation"
-msgstr ""
-
-#: prefs.js:245
-msgid "Show a notification when a token is copied to the clipboard"
-msgstr ""
-
-#: prefs.js:247
-msgid "Code lengths"
-msgstr ""
-
-#: prefs.js:249
-msgid "Maximum PIN digits"
-msgstr ""
-
-#: prefs.js:249
-msgid "Minimum PIN digits"
-msgstr ""
-
-#: prefs.js:250
-msgid "Maximum token length"
-msgstr ""
-
-#: prefs.js:250
-msgid "Minimum token length"
-msgstr ""
-
 #: prefs.js:253
-msgid "Troubleshooting"
+msgid "Test keyword"
 msgstr ""
 
-#: prefs.js:255
-msgid "After sending, focus a text field within five seconds."
+#: prefs.js:254
+msgid "To test automatic paste, focus a text field before the countdown ends."
 msgstr ""
 
-#: prefs.js:256
+#: prefs.js:259
 msgid "Send test notification"
 msgstr ""
 
-#: prefs.js:259
+#: prefs.js:260
+#, javascript-format
+msgid "Sending in %d s"
+msgstr ""
+
+#: prefs.js:280
+msgid "Select an enabled dictionary with at least one keyword."
+msgstr ""
+
+#: prefs.js:345
+msgid "General"
+msgstr ""
+
+#: prefs.js:348
+msgid "Behaviour"
+msgstr ""
+
+#: prefs.js:349
+msgid "Configure automatic token detection and copying"
+msgstr ""
+
+#: prefs.js:352
+msgid "Auto-copy tokens"
+msgstr ""
+
+#: prefs.js:353
+msgid "Automatically copy detected tokens and PINs to the clipboard"
+msgstr ""
+
+#: prefs.js:354
+msgid "Paste into the focused text field"
+msgstr ""
+
+#: prefs.js:355
+msgid "Use automatic paste only when an editable field can be verified"
+msgstr ""
+
+#: prefs.js:358
+msgid "Show confirmation"
+msgstr ""
+
+#: prefs.js:359
+msgid "Show the copied code in a notification"
+msgstr ""
+
+#: prefs.js:361
+msgid "Code lengths"
+msgstr ""
+
+#: prefs.js:363
+msgid "Maximum PIN digits"
+msgstr ""
+
+#: prefs.js:363
+msgid "Minimum PIN digits"
+msgstr ""
+
+#: prefs.js:364
+msgid "Maximum token length"
+msgstr ""
+
+#: prefs.js:364
+msgid "Minimum token length"
+msgstr ""
+
+#: prefs.js:368
+msgid "Troubleshooting"
+msgstr ""
+
+#: prefs.js:372
 msgid "Clear the remembered token so the same code can be copied again"
 msgstr ""
 
-#: prefs.js:259
+#: prefs.js:372
 msgid "Last copied token"
 msgstr ""
 
-#: prefs.js:260
+#: prefs.js:373
 msgid "Clear"
 msgstr ""

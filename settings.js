@@ -2,6 +2,8 @@
 
 export const DICTIONARIES_KEY = "keyword-dictionaries";
 export const LEGACY_KEYWORDS_KEY = "token-keywords";
+export const TEST_NOTIFICATION_DELAY_MS = 5_000;
+export const TEST_DICTIONARY_REQUEST_KEY = "test-dictionary-request";
 export const PIN_RANGE = {minKey: "pin-min-digits", maxKey: "pin-max-digits", floor: 3, ceiling: 12};
 export const TOKEN_RANGE = {minKey: "token-min-length", maxKey: "token-max-length", floor: 4, ceiling: 128};
 
@@ -35,9 +37,13 @@ export function dictionaryValues(entries) {
     return entries.map(({tag, words, enabled, removed}) => [tag, words, enabled, removed]);
 }
 
+export function dictionaryKeywords(entry) {
+    return entry.words.split(",").map(word => word.trim()).filter(Boolean);
+}
+
 export function activeKeywords(entries) {
     return [...new Set(entries.filter(item => item.enabled && !item.removed)
-        .flatMap(item => item.words.split(",")).map(word => word.trim().toLowerCase()).filter(Boolean))];
+        .flatMap(dictionaryKeywords).map(word => word.toLowerCase()))];
 }
 
 export function normalizeTag(tag) {

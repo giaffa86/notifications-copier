@@ -7,8 +7,9 @@ import Gtk from "gi://Gtk";
 
 import {ExtensionPreferences, gettext as _} from "resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js";
 import {
-    DICTIONARIES_KEY, LEGACY_KEYWORDS_KEY, PIN_RANGE, TOKEN_RANGE, addDictionary,
-    canAddDictionary, dictionaryValues, normalizeTag, readDictionaries, readRange,
+    DICTIONARIES_KEY, LEGACY_KEYWORDS_KEY, PIN_RANGE, TEST_DICTIONARY_REQUEST_KEY, TEST_NOTIFICATION_DELAY_MS,
+    TOKEN_RANGE, addDictionary, canAddDictionary, dictionaryKeywords, dictionaryValues, normalizeTag,
+    readDictionaries, readRange,
 } from "./settings.js";
 
 function resetButton(callback) {
@@ -89,38 +90,64 @@ function createRangeRows(group, settings, range, titles) {
     sync();
 }
 
-function createDictionariesGroup(window, settings) {
+function addDictionaryGroups(page, settings, selectTestDictionary) {
     const group = new Adw.PreferencesGroup({title: _("Keywords by language")});
     const picker = new Adw.ComboRow({title: _("Dictionary")});
     const empty = new Adw.ActionRow({title: _("No languages configured")});
     const enabled = new Adw.SwitchRow({title: _("Enable dictionary")});
-    const words = new Adw.EntryRow({title: _("Words and phrases, separated by commas")});
+    const words = new Adw.PreferencesRow({
+        title: _("Words and phrases, separated by commas"),
+        activatable: false,
+        selectable: false,
+    });
+    const editor = new Gtk.TextView({
+        wrap_mode: Gtk.WrapMode.WORD_CHAR,
+        accepts_tab: false,
+        top_margin: 8,
+        bottom_margin: 8,
+        left_margin: 8,
+        right_margin: 8,
+    });
+    const keywords = editor.buffer;
+    const scroller = new Gtk.ScrolledWindow({
+        child: editor,
+        has_frame: true,
+        hscrollbar_policy: Gtk.PolicyType.NEVER,
+        min_content_height: 104,
+    });
+    const wordsLabel = new Gtk.Label({label: words.title, xalign: 0, wrap: true, mnemonic_widget: editor});
+    const wordsBox = new Gtk.Box({
+        orientation: Gtk.Orientation.VERTICAL,
+        spacing: 8,
+        margin_top: 12,
+        margin_bottom: 12,
+        margin_start: 12,
+        margin_end: 12,
+    });
+    wordsBox.append(wordsLabel);
+    wordsBox.append(scroller);
+    words.child = wordsBox;
     const remove = new Gtk.Button({label: _("Remove"), valign: Gtk.Align.CENTER});
     remove.add_css_class("destructive-action");
     enabled.add_suffix(remove);
     const addRow = new Adw.EntryRow({title: _("Language code, e.g. pl")});
     const add = new Gtk.Button({label: _("Add"), valign: Gtk.Align.CENTER});
     addRow.add_suffix(add);
-    const actions = new Adw.ActionRow({title: _("Dictionary changes")});
-    const revert = new Gtk.Button({label: _("Revert Changes"), valign: Gtk.Align.CENTER});
-    const save = new Gtk.Button({label: _("Save Dictionaries"), valign: Gtk.Align.CENTER});
-    save.add_css_class("suggested-action");
-    actions.add_suffix(revert);
-    actions.add_suffix(save);
-    [picker, empty, enabled, words, addRow, actions].forEach(row => group.add(row));
+    const addGroup = new Adw.PreferencesGroup({title: _("Add a language")});
+    addGroup.add(addRow);
+    page.add(addGroup);
+    [picker, empty, enabled, words].forEach(row => group.add(row));
+    page.add(group);
 
     const languageNames = new Intl.DisplayNames(undefined, {type: "language"});
     const preferred = GLib.get_language_names()[0]?.split(/[_.@-]/)[0] ?? "en";
     let entries;
-    let saved;
-    let visible;
+    let visible = [];
     let refreshing = false;
     const current = () => visible[picker.selected];
-    const serialize = value => JSON.stringify(dictionaryValues(value));
 
-    function updateActions() {
+    function updateAddButton() {
         add.sensitive = canAddDictionary(entries, normalizeTag(addRow.text));
-        save.sensitive = revert.sensitive = serialize(entries) !== saved;
     }
 
     function showSelected() {
@@ -128,40 +155,59 @@ function createDictionariesGroup(window, settings) {
         const selected = current();
         enabled.visible = words.visible = Boolean(selected);
         enabled.active = selected?.enabled ?? false;
-        words.text = selected?.words ?? "";
+        const text = selected?.words ?? "";
+        if (keywords.text !== text)
+            keywords.text = text;
+        selectTestDictionary(selected);
         refreshing = false;
     }
 
-    function refresh(selectedTag) {
+    function reload(selectedTag) {
         refreshing = true;
+        entries = readDictionaries(settings);
+        const previous = visible;
         visible = entries.filter(entry => !entry.removed);
         picker.visible = visible.length > 0;
         empty.visible = !picker.visible;
-        const labels = visible.map(({tag}) => {
-            const name = tag === "und" ? _("Previous keywords") : languageNames.of(tag);
-            return `${name} (${tag})`;
-        });
-        picker.model = Gtk.StringList.new(labels);
+        if (previous.length !== visible.length || visible.some(({tag}, i) => tag !== previous[i].tag)) {
+            const labels = visible.map(({tag}) => {
+                const name = tag === "und" ? _("Previous keywords") : languageNames.of(tag);
+                return `${name} (${tag})`;
+            });
+            picker.model = Gtk.StringList.new(labels);
+        }
         if (visible.length) {
             const index = visible.findIndex(entry => entry.tag === selectedTag);
             picker.selected = index >= 0 ? index : Math.max(0, visible.findIndex(entry => entry.tag === "en"));
         }
         showSelected();
-        updateActions();
+        updateAddButton();
     }
 
-    function reload(tag) {
-        entries = readDictionaries(settings);
-        saved = serialize(entries);
-        refresh(tag);
+    function persist(next, selectedTag) {
+        refreshing = true;
+        const saved = settings.set_value(DICTIONARIES_KEY, new GLib.Variant("a(ssbb)", dictionaryValues(next)));
+        reload(selectedTag);
+        return saved;
+    }
+
+    function updateSelected(change, selectTag = current()?.tag) {
+        const tag = current()?.tag;
+        const next = readDictionaries(settings);
+        const selected = next.find(entry => entry.tag === tag && !entry.removed);
+        if (!selected) {
+            reload(selectTag ?? preferred);
+            return;
+        }
+        Object.assign(selected, change);
+        persist(next, selectTag);
     }
 
     function addLanguage() {
         const tag = normalizeTag(addRow.text);
-        if (!addDictionary(entries, tag))
-            return;
-        addRow.text = "";
-        refresh(tag);
+        const next = readDictionaries(settings);
+        if (addDictionary(next, tag) && persist(next, tag))
+            addRow.text = "";
     }
 
     picker.connect("notify::selected", () => {
@@ -169,48 +215,30 @@ function createDictionariesGroup(window, settings) {
             showSelected();
     });
     enabled.connect("notify::active", () => {
-        if (!refreshing && current()) {
-            current().enabled = enabled.active;
-            updateActions();
-        }
+        if (!refreshing && current())
+            updateSelected({enabled: enabled.active});
     });
-    words.connect("notify::text", () => {
-        if (!refreshing && current()) {
-            current().words = words.text;
-            updateActions();
-        }
+    keywords.connect("changed", () => {
+        if (!refreshing && current())
+            updateSelected({words: keywords.text});
     });
     remove.connect("clicked", () => {
-        const selected = current();
-        if (selected) {
-            selected.removed = true;
-            refresh(preferred);
-        }
+        updateSelected({removed: true}, preferred);
     });
-    addRow.connect("notify::text", updateActions);
+    addRow.connect("notify::text", updateAddButton);
     addRow.connect("entry-activated", addLanguage);
     add.connect("clicked", addLanguage);
-    revert.connect("clicked", () => reload(current()?.tag ?? preferred));
-    save.connect("clicked", () => {
-        if (serialize(readDictionaries(settings)) !== saved) {
-            window.add_toast(new Adw.Toast({title: _("Dictionaries changed elsewhere. Revert to load the saved version.")}));
-            return;
-        }
-        settings.set_value(DICTIONARIES_KEY, new GLib.Variant("a(ssbb)", dictionaryValues(entries)));
-        reload(current()?.tag ?? preferred);
-    });
     for (const key of [DICTIONARIES_KEY, LEGACY_KEYWORDS_KEY]) {
         settings.connect(`changed::${key}`, () => {
-            if (serialize(entries) === saved)
+            if (!refreshing)
                 reload(current()?.tag ?? preferred);
         });
     }
     reload(preferred);
-    return group;
 }
 
 function request(settings, key) {
-    settings.set_uint(key, (settings.get_uint(key) + 1) >>> 0);
+    return settings.set_uint(key, (settings.get_uint(key) + 1) >>> 0);
 }
 
 function createActionRow(title, subtitle, label, callback) {
@@ -219,6 +247,92 @@ function createActionRow(title, subtitle, label, callback) {
     button.connect("clicked", callback);
     row.add_suffix(button);
     return row;
+}
+
+function createTestControls(window, settings) {
+    const keywordPicker = new Adw.ComboRow({title: _("Test keyword")});
+    const focusHint = _("To test automatic paste, focus a text field before the countdown ends.");
+    const row = new Adw.ActionRow({
+        title: _("Test notification"),
+        subtitle: focusHint,
+    });
+    const send = new Gtk.Label({label: _("Send test notification")});
+    const countdownFormat = _("Sending in %d s");
+    const countdown = new Gtk.Label({label: countdownFormat.replace("%d", TEST_NOTIFICATION_DELAY_MS / 1_000)});
+    const spinner = new Gtk.Spinner();
+    const progress = new Gtk.Box({spacing: 8, halign: Gtk.Align.CENTER});
+    progress.append(spinner);
+    progress.append(countdown);
+    const content = new Gtk.Stack();
+    content.add_child(send);
+    content.add_child(progress);
+    const button = new Gtk.Button({child: content, valign: Gtk.Align.CENTER});
+    row.add_suffix(button);
+    settings.bind("auto-copy", row, "sensitive", Gio.SettingsBindFlags.GET);
+
+    let timer = 0;
+    let dictionary;
+    let keywords = [];
+    function updateAvailability() {
+        const available = Boolean(dictionary?.enabled && keywords.length);
+        keywordPicker.sensitive = settings.get_boolean("auto-copy") && available && !timer;
+        button.sensitive = available && !timer;
+        row.subtitle = available ? focusHint : _("Select an enabled dictionary with at least one keyword.");
+    }
+
+    function selectDictionary(entry) {
+        const previous = dictionary?.tag === entry?.tag ? keywords[keywordPicker.selected] : undefined;
+        const next = entry ? [...new Set(dictionaryKeywords(entry))] : [];
+        dictionary = entry;
+        if (next.length !== keywords.length || next.some((word, i) => word !== keywords[i])) {
+            keywords = next;
+            keywordPicker.model = Gtk.StringList.new(keywords);
+        }
+        if (keywords.length)
+            keywordPicker.selected = Math.max(0, keywords.indexOf(previous));
+        updateAvailability();
+    }
+
+    settings.connect("changed::auto-copy", updateAvailability);
+    button.connect("clicked", () => {
+        const keyword = keywords[keywordPicker.selected];
+        if (timer || !dictionary?.enabled || !keyword)
+            return;
+
+        const autoPaste = settings.get_boolean("auto-paste");
+        const [serial] = settings.get_value(TEST_DICTIONARY_REQUEST_KEY).deepUnpack();
+        const payload = new GLib.Variant("(uss)", [(serial + 1) >>> 0, dictionary.tag, keyword]);
+        if (!settings.set_value(TEST_DICTIONARY_REQUEST_KEY, payload) || !autoPaste)
+            return;
+
+        const deadline = GLib.get_monotonic_time() + TEST_NOTIFICATION_DELAY_MS * 1_000;
+        const update = () => {
+            const seconds = Math.ceil((deadline - GLib.get_monotonic_time()) / GLib.USEC_PER_SEC);
+            if (seconds > 0) {
+                countdown.label = countdownFormat.replace("%d", seconds);
+                return GLib.SOURCE_CONTINUE;
+            }
+
+            timer = 0;
+            content.visible_child = send;
+            spinner.stop();
+            updateAvailability();
+            return GLib.SOURCE_REMOVE;
+        };
+        update();
+        content.visible_child = progress;
+        spinner.start();
+        timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1_000, update);
+        updateAvailability();
+    });
+    window.connect("close-request", () => {
+        if (timer) {
+            GLib.Source.remove(timer);
+            timer = 0;
+        }
+        return false;
+    });
+    return {keywordPicker, row, selectDictionary};
 }
 
 export default class NotificationsCopierPreferences extends ExtensionPreferences {
@@ -242,20 +356,19 @@ export default class NotificationsCopierPreferences extends ExtensionPreferences
         settings.bind("auto-copy", autoPaste, "sensitive", Gio.SettingsBindFlags.GET);
         behaviour.add(autoPaste);
         behaviour.add(createSwitchRow(settings, "show-confirmation", _("Show confirmation"),
-            _("Show a notification when a token is copied to the clipboard")));
+            _("Show the copied code in a notification")));
 
         const lengths = new Adw.PreferencesGroup({title: _("Code lengths")});
         page.add(lengths);
         createRangeRows(lengths, rangeSettings, PIN_RANGE, [_("Minimum PIN digits"), _("Maximum PIN digits")]);
         createRangeRows(lengths, rangeSettings, TOKEN_RANGE, [_("Minimum token length"), _("Maximum token length")]);
-        page.add(createDictionariesGroup(window, settings));
+        const test = createTestControls(window, settings);
+        addDictionaryGroups(page, settings, test.selectDictionary);
 
         const state = new Adw.PreferencesGroup({title: _("Troubleshooting")});
         page.add(state);
-        const test = createActionRow(_("Test notification"), _("After sending, focus a text field within five seconds."),
-            _("Send test notification"), () => request(settings, "test-notification-request"));
-        settings.bind("auto-copy", test, "sensitive", Gio.SettingsBindFlags.GET);
-        state.add(test);
+        state.add(test.keywordPicker);
+        state.add(test.row);
         state.add(createActionRow(_("Last copied token"), _("Clear the remembered token so the same code can be copied again"),
             _("Clear"), () => request(settings, "forget-token-request")));
     }
